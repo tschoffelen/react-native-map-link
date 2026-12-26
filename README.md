@@ -67,7 +67,7 @@ Based on the platforms your app supports, you also need to:
 
 To allow your app to detect if any of the directions apps are installed, an extra step is required on iOS. Your app needs to provide the `LSApplicationQueriesSchemes` key inside `ios/{my-project}/Info.plist` to specify the URL schemes with which the app can interact.
 
-Just add this in your `Info.plist` depending on which apps you'd like to support. Omitting these might mean that the library can't detect some of the maps apps installed by the user.
+Just add this in your `Info.plist` depending on which apps you'd like to support. Omitting these might mean that the library can't detect some of the maps apps installed by the user. Apps built with the iOS 27 SDK or later can declare at most 25 schemes, so leave out the apps you don't need.
 
 ```xml
 <key>LSApplicationQueriesSchemes</key>

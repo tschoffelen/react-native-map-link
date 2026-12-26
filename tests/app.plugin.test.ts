@@ -1,5 +1,10 @@
-import type {AndroidManifest, ExportedConfig} from '@expo/config-plugins';
+import type {
+  AndroidManifest,
+  ExportedConfig,
+  InfoPlist,
+} from '@expo/config-plugins';
 import withMapLink from '../app.plugin';
+import {generatePrefixes} from '../src/constants';
 
 const applyManifest = async (
   manifest: Partial<AndroidManifest['manifest']>,
@@ -23,6 +28,33 @@ const applyManifest = async (
     modResults: {manifest: manifest as AndroidManifest['manifest']},
   });
   return result.modResults.manifest;
+};
+
+const applyInfoPlist = async (
+  props?: {apps?: string[]},
+  infoPlist: InfoPlist = {},
+) => {
+  const config = withMapLink(
+    {name: 'test', slug: 'test'},
+    props,
+  ) as ExportedConfig;
+  const mod = config.mods?.ios?.infoPlist;
+  if (!mod) {
+    throw new Error('iOS plist mod was not registered');
+  }
+  const result = await mod({
+    ...config,
+    modRawConfig: config,
+    modRequest: {
+      projectRoot: __dirname,
+      platformProjectRoot: __dirname,
+      platform: 'ios',
+      modName: 'infoPlist',
+      introspect: true,
+    },
+    modResults: infoPlist,
+  });
+  return result.modResults.LSApplicationQueriesSchemes;
 };
 
 describe('Android Neshan package visibility', () => {
@@ -80,5 +112,78 @@ describe('Android Neshan package visibility', () => {
     expect(result.modResults.LSApplicationQueriesSchemes).not.toContain(
       'neshan',
     );
+  });
+});
+
+describe('iOS query schemes', () => {
+  it('declares the same schemes as before without the apps option', async () => {
+    const schemes = [
+      'comgooglemaps',
+      'citymapper',
+      'uber',
+      'lyft',
+      'transit',
+      'truckmap',
+      'waze',
+      'tomtomgo',
+      'outmap',
+      'yandexnavi',
+      'moovit',
+      'yandextaxi',
+      'yandexmaps',
+      'kakaomap',
+      'tmap',
+      'szn-mapy',
+      'mapsme',
+      'osmandmaps',
+      'gett',
+      'nmap',
+      'dgis',
+      'lftgpas',
+      'petalmaps',
+      'sygic',
+      'here-route',
+      'dashtagmaps',
+      'quest',
+      'truckroute',
+    ];
+    expect(await applyInfoPlist()).toEqual(schemes);
+    expect(await applyInfoPlist({})).toEqual(schemes);
+  });
+
+  it('only declares the schemes of the given apps', async () => {
+    expect(
+      await applyInfoPlist({
+        apps: ['google-maps', 'waze', 'apple-maps', 'neshan'],
+      }),
+    ).toEqual(['comgooglemaps', 'waze']);
+    expect(await applyInfoPlist({apps: []})).toEqual([]);
+  });
+
+  it('keeps existing schemes and does not add duplicates on rerun', async () => {
+    const props = {apps: ['google-maps', 'waze']};
+    const schemes = await applyInfoPlist(props, {
+      LSApplicationQueriesSchemes: ['mailto', 'waze'],
+    });
+    expect(schemes).toEqual(['mailto', 'waze', 'comgooglemaps']);
+    expect(
+      await applyInfoPlist(props, {LSApplicationQueriesSchemes: schemes}),
+    ).toEqual(['mailto', 'waze', 'comgooglemaps']);
+  });
+
+  it('declares the scheme that is used to detect each app', async () => {
+    const prefixes = generatePrefixes({naverCallerName: 'test'});
+    for (const [app, prefix] of Object.entries(prefixes)) {
+      const undeclared = app === 'apple-maps' || app === 'neshan';
+      expect(await applyInfoPlist({apps: [app]})).toEqual(
+        undeclared ? [] : [prefix.split('://')[0]],
+      );
+    }
+  });
+
+  it('throws on apps that are not supported', () => {
+    expect(() =>
+      withMapLink({name: 'test', slug: 'test'}, {apps: ['google']}),
+    ).toThrow('apps [google] are not supported');
   });
 });

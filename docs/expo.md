@@ -12,6 +12,20 @@ Add the plugin to your app's config file (`app.json`, `app.config.js`, or `app.c
 }
 ```
 
+By default the plugin adds more than 25 URL schemes to `LSApplicationQueriesSchemes` on iOS. Apps built with the iOS 27 SDK or later [can declare at most 25 schemes](<https://developer.apple.com/documentation/uikit/uiapplication/canopenurl(_:)>), including the ones from your own config and other plugins. Use the `apps` option to only add the apps you need:
+
+```json
+{
+  "plugins": [
+    ["react-native-map-link", {"apps": ["google-maps", "waze", "citymapper"]}]
+  ]
+}
+```
+
+It takes the same app names as `appsWhiteList`. Apple Maps doesn't need a scheme. Other apps you leave out are not detected on iOS, except Google Maps if you use `alwaysIncludeGoogle`. The option doesn't change `AndroidManifest.xml`.
+
+Schemes from an earlier prebuild can stay in the `Info.plist` of an existing `ios` directory. Run `npx expo prebuild --clean` to generate it again.
+
 ## Bare Workflow
 
 ### IOS

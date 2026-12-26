@@ -45,4 +45,7 @@ Add the new app to the list at the top of `README.md`. Also make sure
 to add any iOS-specific new URL schemes to the
 `LSApplicationQueriesSchemes` information just below it.
 
+The Expo plugin needs the iOS URL scheme as well, add it to `appSchemes` in
+[`app.plugin.js`](../app.plugin.js).
+
 Thanks!
